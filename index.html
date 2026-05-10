@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#08090f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ARISE</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #08090f;
+    --bg2: #0d0e1a;
+    --card: #11131f;
+    --border: #1e1b4b;
+    --purple: #7c3aed;
+    --purple-light: #a78bfa;
+    --cyan: #06b6d4;
+    --cyan-light: #67e8f9;
+    --gold: #f59e0b;
+    --red: #ef4444;
+    --green: #10b981;
+    --text: #e2e8f0;
+    --text-dim: #64748b;
+    --text-mid: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+
+  /* ── HEADER ── */
+  #header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px 10px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo { font-size: 22px; font-weight: 900; letter-spacing: 4px; background: linear-gradient(135deg, var(--purple-light), var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .streak-badge { background: linear-gradient(135deg, #7c3aed22, #06b6d422); border: 1px solid var(--purple); border-radius: 20px; padding: 4px 10px; font-size: 13px; color: var(--purple-light); display: flex; align-items: center; gap: 4px; }
+  .level-badge { background: linear-gradient(135deg, var(--gold), #f97316); border-radius: 20px; padding: 4px 10px; font-size: 13px; font-weight: 700; color: #000; }
+
+  /* ── MAIN CONTENT ── */
+  #main { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 80px; -webkit-overflow-scrolling: touch; }
+
+  /* ── BOTTOM NAV ── */
+  #nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1; padding: 12px 4px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    background: none; border: none; color: var(--text-dim);
+    font-size: 10px; cursor: pointer; transition: color .2s;
+  }
+  .nav-btn .icon { font-size: 20px; line-height: 1; }
+  .nav-btn.active { color: var(--purple-light); }
+  .nav-btn.active .icon { filter: drop-shadow(0 0 6px var(--purple)); }
+
+  /* ── SCREENS ── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--text-dim); margin-bottom: 12px;
+  }
+
+  /* ── XP BAR ── */
+  .xp-section { margin-bottom: 14px; }
+  .xp-bar-bg { background: #1e1b4b; border-radius: 99px; height: 8px; overflow: hidden; }
+  .xp-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--purple), var(--cyan)); transition: width .6s ease; }
+  .xp-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+
+  /* ── STATS ROW ── */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 10px; text-align: center; }
+  .stat-val { font-size: 24px; font-weight: 800; }
+  .stat-val.purple { color: var(--purple-light); }
+  .stat-val.cyan { color: var(--cyan); }
+  .stat-val.gold { color: var(--gold); }
+  .stat-label { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+
+  /* ── QUOTE ── */
+  .quote-card { background: linear-gradient(135deg, #1e1b4b33, #0c1a2e44); border: 1px solid #7c3aed44; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .quote-text { font-style: italic; color: var(--text-mid); font-size: 14px; line-height: 1.5; }
+  .quote-src { font-size: 11px; color: var(--purple-light); margin-top: 6px; }
+
+  /* ── QUESTS ── */
+  .quest-section-title {
+    font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text-dim); margin: 16px 0 8px; display: flex; align-items: center; gap: 8px;
+  }
+  .quest-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .quest-item {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px;
+    cursor: pointer; transition: border-color .2s, background .2s; -webkit-user-select: none;
+  }
+  .quest-item.done { border-color: var(--green); background: #10b98110; }
+  .quest-item.done .quest-name { text-decoration: line-through; color: var(--text-dim); }
+  .quest-check {
+    width: 24px; height: 24px; border-radius: 8px; border: 2px solid var(--border);
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; transition: all .2s;
+  }
+  .quest-item.done .quest-check { background: var(--green); border-color: var(--green); }
+  .quest-info { flex: 1; }
+  .quest-name { font-size: 14px; font-weight: 600; }
+  .quest-detail { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .quest-xp { font-size: 12px; font-weight: 700; color: var(--gold); flex-shrink: 0; }
+
+  /* ── PROJECTS ── */
+  .project-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 10px; }
+  .project-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+  .project-name { font-size: 15px; font-weight: 700; }
+  .project-tag { font-size: 10px; padding: 3px 8px; border-radius: 99px; font-weight: 600; }
+  .tag-actif { background: #10b98122; color: var(--green); border: 1px solid var(--green); }
+  .tag-pause { background: #f59e0b22; color: var(--gold); border: 1px solid var(--gold); }
+  .tag-idee { background: #7c3aed22; color: var(--purple-light); border: 1px solid var(--purple); }
+  .project-desc { font-size: 13px; color: var(--text-mid); margin-bottom: 10px; line-height: 1.4; }
+  .project-prog-bg { background: var(--bg); border-radius: 99px; height: 6px; overflow: hidden; }
+  .project-prog-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--purple), var(--cyan)); transition: width .6s; }
+  .project-prog-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+  .project-btn-row { display: flex; gap: 8px; margin-top: 12px; }
+  .proj-btn { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--text-mid); font-size: 12px; cursor: pointer; transition: all .2s; }
+  .proj-btn.primary { border-color: var(--purple); color: var(--purple-light); }
+  .proj-btn:active { opacity: 0.7; }
+
+  /* ── MENTAL ── */
+  .mental-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+  .mental-label { font-size: 14px; font-weight: 600; }
+  .mental-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .check-btn { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--border); background: none; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .2s; flex-shrink: 0; }
+  .check-btn.done { background: var(--green); border-color: var(--green); }
+  textarea {
+    width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    color: var(--text); padding: 14px; font-size: 14px; line-height: 1.5; resize: none;
+    height: 120px; font-family: inherit; outline: none; transition: border-color .2s;
+  }
+  textarea:focus { border-color: var(--purple); }
+  .save-btn {
+    width: 100%; padding: 14px; background: linear-gradient(135deg, var(--purple), #06b6d4);
+    border: none; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 700;
+    cursor: pointer; margin-top: 10px; letter-spacing: 1px; transition: opacity .2s;
+  }
+  .save-btn:active { opacity: .8; }
+
+  /* ── PROFILE ── */
+  .profile-section { margin-bottom: 16px; }
+  .profile-section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--purple-light); margin-bottom: 10px; }
+  .profile-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; font-size: 14px; }
+  .profile-row .dot { color: var(--cyan); flex-shrink: 0; margin-top: 1px; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { background: #7c3aed22; border: 1px solid #7c3aed66; border-radius: 99px; padding: 4px 10px; font-size: 12px; color: var(--purple-light); }
+  .tag.red { background: #ef444422; border-color: #ef444466; color: #fca5a5; }
+  .tag.cyan { background: #06b6d422; border-color: #06b6d466; color: var(--cyan-light); }
+
+  /* ── LEVEL UP OVERLAY ── */
+  #levelup-overlay {
+    position: fixed; inset: 0; background: #000000cc; z-index: 999;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    display: none;
+  }
+  #levelup-overlay.show { display: flex; animation: fadeIn .3s; }
+  .levelup-box { text-align: center; }
+  .levelup-title { font-size: 13px; letter-spacing: 4px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 8px; }
+  .levelup-level { font-size: 80px; font-weight: 900; background: linear-gradient(135deg, var(--purple-light), var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1; animation: pulse 1s infinite alternate; }
+  .levelup-sub { font-size: 18px; color: var(--gold); margin-top: 8px; font-weight: 700; }
+  .levelup-close { margin-top: 30px; padding: 14px 40px; background: linear-gradient(135deg, var(--purple), var(--cyan)); border: none; border-radius: 12px; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; letter-spacing: 1px; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-20px);
+    background: var(--card); border: 1px solid var(--purple); border-radius: 12px;
+    padding: 10px 20px; font-size: 14px; font-weight: 600; color: var(--purple-light);
+    opacity: 0; transition: all .3s; z-index: 500; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes pulse { from { transform: scale(1) } to { transform: scale(1.05) } }
+
+  /* ── TODAY SUMMARY ── */
+  .today-label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
+  .today-done { font-size: 28px; font-weight: 900; color: var(--cyan); }
+  .today-total { font-size: 14px; color: var(--text-dim); }
+
+  .journal-entry { background: var(--card); border-left: 3px solid var(--purple); border-radius: 0 10px 10px 0; padding: 12px 14px; margin-bottom: 8px; }
+  .journal-date { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+  .journal-text { font-size: 13px; color: var(--text-mid); line-height: 1.5; }
+
+  .empty-state { text-align: center; padding: 30px; color: var(--text-dim); font-size: 14px; }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; }
+
+  #add-project-form { display: none; background: var(--card); border: 1px solid var(--purple); border-radius: 14px; padding: 16px; margin-bottom: 10px; }
+  #add-project-form input, #add-project-form select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 10px 12px; font-size: 14px; margin-bottom: 8px; outline: none; font-family: inherit; }
+  #add-project-form input:focus { border-color: var(--purple); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="logo">ARISE</div>
+  <div class="header-right">
+    <div class="streak-badge">🔥 <span id="hdr-streak">0</span>j</div>
+    <div class="level-badge">LVL <span id="hdr-level">1</span></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- ═══ ACCUEIL ═══ -->
+  <div id="screen-home" class="screen active">
+    <div class="xp-section card">
+      <div class="card-title">PROGRESSION</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;">
+        <span style="font-size:28px;font-weight:900;color:var(--purple-light)">Niveau <span id="level-display">1</span></span>
+        <span style="font-size:13px;color:var(--text-dim)"><span id="xp-display">0</span> / <span id="xp-next-display">100</span> XP</span>
+      </div>
+      <div class="xp-bar-bg"><div class="xp-bar-fill" id="xp-bar" style="width:0%"></div></div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-val purple" id="stat-streak">0</div>
+        <div class="stat-label">Streak</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val cyan" id="stat-quests-today">0/0</div>
+        <div class="stat-label">Quêtes/jour</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val gold" id="stat-total-xp">0</div>
+        <div class="stat-label">XP total</div>
+      </div>
+    </div>
+
+    <div class="quote-card" id="quote-card">
+      <div class="quote-text" id="quote-text"></div>
+      <div class="quote-src" id="quote-src"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">AUJOURD'HUI</div>
+      <div id="today-summary"></div>
+    </div>
+
+    <div class="card" style="border-color:#f59e0b44;background:linear-gradient(135deg,#f59e0b11,#f9731611)">
+      <div class="card-title" style="color:var(--gold)">RAPPEL DU SYSTÈME</div>
+      <div id="daily-reminder" style="font-size:13px;color:var(--text-mid);line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <!-- ═══ QUÊTES ═══ -->
+  <div id="screen-quests" class="screen">
+    <div class="card" style="text-align:center;padding:12px;">
+      <div style="font-size:13px;color:var(--text-dim)">XP gagné aujourd'hui</div>
+      <div style="font-size:36px;font-weight:900;color:var(--gold)" id="xp-today-counter">0 XP</div>
+    </div>
+    <div id="quests-container"></div>
+  </div>
+
+  <!-- ═══ PROJETS ═══ -->
+  <div id="screen-projects" class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div style="font-size:16px;font-weight:700;">Mes Projets</div>
+      <button onclick="toggleAddProject()" style="background:linear-gradient(135deg,var(--purple),var(--cyan));border:none;border-radius:8px;color:#fff;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;">+ Nouveau</button>
+    </div>
+
+    <div id="add-project-form">
+      <input type="text" id="new-proj-name" placeholder="Nom du projet" />
+      <input type="text" id="new-proj-desc" placeholder="Description courte" />
+      <select id="new-proj-status">
+        <option value="actif">Actif</option>
+        <option value="pause">En pause</option>
+        <option value="idee">Idée</option>
+      </select>
+      <button class="save-btn" onclick="addProject()">Créer le projet</button>
+    </div>
+
+    <div id="projects-container"></div>
+  </div>
+
+  <!-- ═══ MENTAL ═══ -->
+  <div id="screen-mental" class="screen">
+    <div class="card">
+      <div class="card-title">OBJECTIFS MENTAUX</div>
+      <div id="mental-objectives"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">JOURNAL DU JOUR</div>
+      <textarea id="journal-input" placeholder="Comment tu te sens aujourd'hui ? Qu'est-ce qui a bloqué ? Qu'est-ce qui a bien marché ?"></textarea>
+      <button class="save-btn" onclick="saveJournal()">Enregistrer</button>
+    </div>
+
+    <div class="card" id="journal-history-card">
+      <div class="card-title">HISTORIQUE</div>
+      <div id="journal-history"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PROFIL ═══ -->
+  <div id="screen-profile" class="screen">
+    <div class="card">
+      <div class="card-title">⚔️ MON PROFIL — JOUEUR</div>
+
+      <div class="profile-section">
+        <div class="profile-section-title">Situation</div>
+        <div class="profile-row"><span class="dot">▸</span><span>Seconde — Saint-Gervais-la-Forêt</span></div>
+        <div class="profile-row"><span class="dot">▸</span><span>Batterie · Tennis · Groupe de musique</span></div>
+        <div class="profile-row"><span class="dot">▸</span><span>Pieds plats depuis naissance, semelles orthopédiques</span></div>
+      </div>
+
+      <div class="profile-section">
+        <div class="profile-section-title">Archétype cible</div>
+        <div class="profile-row"><span class="dot">▸</span><span><b style="color:var(--purple-light)">Corps :</b> Sung Jin-Woo — musclé, sec, visible mais discret</span></div>
+        <div class="profile-row"><span class="dot">▸</span><span><b style="color:var(--cyan)">Mental :</b> Shadow — insensible, résistant, puissant dans l'ombre</span></div>
+        <div class="profile-row"><span class="dot">▸</span><span><b style="color:var(--gold)">Vie :</b> Héros de son propre Solo Leveling</span></div>
+      </div>
+
+      <div class="profile-section">
+        <div class="profile-section-title">Forces</div>
+        <div class="tag-list">
+          <span class="tag">Loyauté absolue</span>
+          <span class="tag">Analyse situationnelle</span>
+          <span class="tag">Compréhension de l'obscurité</span>
+          <span class="tag">Empathie</span>
+          <span class="tag cyan">Physique PC</span>
+          <span class="tag cyan">Mathématiques</span>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <div class="profile-section-title">Points à travailler</div>
+        <div class="tag-list">
+          <span class="tag red">Abandon après 7 jours</span>
+          <span class="tag red">Autosabotage relationnel</span>
+          <span class="tag red">Overthinking</span>
+          <span class="tag red">Créativité sans exécution</span>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <div class="profile-section-title">Univers & références</div>
+        <div class="tag-list">
+          <span class="tag">Solo Leveling</span>
+          <span class="tag">Eminence in Shadow</span>
+          <span class="tag">My Hero Academia</span>
+          <span class="tag">Hunter x Hunter</span>
+          <span class="tag cyan">Minecraft</span>
+          <span class="tag cyan">Phonk · Funk</span>
+          <span class="tag cyan">Rock · Metal</span>
+          <span class="tag cyan">Linkin Park</span>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <div class="profile-section-title">Ambitions</div>
+        <div class="profile-row"><span class="dot">▸</span><span>Millionnaire / indépendant financièrement</span></div>
+        <div class="profile-row"><span class="dot">▸</span><span>Créer le serveur Minecraft Civilisation</span></div>
+        <div class="profile-row"><span class="dot">▸</span><span>Lancer le compte Instagram critique (human are stupid)</span></div>
+        <div class="profile-row"><span class="dot">▸</span><span>Développer l'application ARISE (celle-ci)</span></div>
+        <div class="profile-row"><span class="dot">▸</span><span>Business passif en ligne (Beacons / digital)</span></div>
+      </div>
+
+      <div class="profile-section">
+        <div class="profile-section-title">Règle d'or du système</div>
+        <div style="background:linear-gradient(135deg,#7c3aed22,#06b6d422);border:1px solid var(--purple);border-radius:10px;padding:12px;font-size:13px;color:var(--text-mid);line-height:1.6;">
+          Tu fonctionnes avec des <b style="color:var(--purple-light)">ordres, pas des choix</b>. Pas de débat, pas de négociation avec toi-même. Tu exécutes, tu corriges après.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">RÉINITIALISATION</div>
+      <div style="font-size:13px;color:var(--text-dim);margin-bottom:10px;">Réinitialiser la progression (level, XP, quêtes). Projets et journal conservés.</div>
+      <button onclick="resetProgress()" style="width:100%;padding:12px;background:none;border:1px solid var(--red);border-radius:10px;color:var(--red);font-size:14px;cursor:pointer;">Réinitialiser la progression</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<div id="nav">
+  <button class="nav-btn active" onclick="goTo('home',this)">
+    <span class="icon">🏠</span><span>Accueil</span>
+  </button>
+  <button class="nav-btn" onclick="goTo('quests',this)">
+    <span class="icon">⚔️</span><span>Quêtes</span>
+  </button>
+  <button class="nav-btn" onclick="goTo('projects',this)">
+    <span class="icon">📋</span><span>Projets</span>
+  </button>
+  <button class="nav-btn" onclick="goTo('mental',this)">
+    <span class="icon">🧠</span><span>Mental</span>
+  </button>
+  <button class="nav-btn" onclick="goTo('profile',this)">
+    <span class="icon">👤</span><span>Profil</span>
+  </button>
+</div>
+
+<!-- LEVEL UP OVERLAY -->
+<div id="levelup-overlay">
+  <div class="levelup-box">
+    <div class="levelup-title">LEVEL UP</div>
+    <div class="levelup-level" id="lu-level">2</div>
+    <div class="levelup-sub" id="lu-msg">Tu montes en puissance.</div>
+    <button class="levelup-close" onclick="closeLevelUp()">CONTINUER →</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+//  DATA & STATE
+// ═══════════════════════════════════════════
+
+const QUOTES = [
+  { text: "Je ne me bats pas parce que je pense que je peux gagner. Je me bats parce que c'est tout ce que je sais faire.", src: "— Sung Jin-Woo" },
+  { text: "Je suis toujours dans l'ombre. Et dans l'ombre, je suis invincible.", src: "— Shadow (Eminence in Shadow)" },
+  { text: "Le plus sombre chemin mène parfois à la plus grande lumière.", src: "— Izuku Midoriya" },
+  { text: "Beaucoup de choses ne vont pas dans ce monde. Mais toi, tu peux choisir d'être différent.", src: "— Meruem (HxH)" },
+  { text: "Un champion ne se définit pas à son sommet, mais par la vitesse à laquelle il se relève.", src: "— Linkin Park" },
+  { text: "La discipline, c'est choisir entre ce que tu veux maintenant et ce que tu veux vraiment.", src: "— Système ARISE" },
+  { text: "Personne ne voit l'entraînement. Tout le monde verra le résultat.", src: "— Système ARISE" },
+  { text: "La vraie force n'est pas d'écraser. C'est de résister quand tout te pousse à abandonner.", src: "— Système ARISE" },
+  { text: "Tu n'es pas obligé d'avoir envie. Tu es obligé d'exécuter.", src: "— Système ARISE" },
+];
+
+const REMINDER_DAYS = {
+  0: "Dimanche libre. Mais le Joueur ne se repose que quand il l'a mérité.",
+  1: "Lundi. Cours 7h-17h30. Soir : exercices express + devoirs.",
+  2: "Mardi. Cours + Groupe de musique 19h45-21h15. Optimise chaque créneau.",
+  3: "Mercredi. Cours 7h-13h · Batterie 14h-15h15 · Tennis 17h-18h. Entraîne-toi à 15h30.",
+  4: "Jeudi. Cours 7h-16h30. Créneau libre le soir : exploitation maximum.",
+  5: "Vendredi. Cours 7h-17h30. Ferme la semaine proprement.",
+  6: "Samedi. Pas de cours. Avance sur tes projets aujourd'hui.",
+};
+
+const QUESTS_DEF = [
+  // PHYSIQUE
+  { id: 'q_pompes',   cat: 'PHYSIQUE',  name: '100 Pompes',           detail: 'Ou version réduite : 50 si fatigue',         xp: 30 },
+  { id: 'q_squats',   cat: 'PHYSIQUE',  name: '100 Squats',           detail: 'Jambes fragiles → version lente, contrôlée', xp: 25 },
+  { id: 'q_abdos',    cat: 'PHYSIQUE',  name: '100 Abdos',            detail: 'Crunchs, relevés de jambes, gainage',        xp: 25 },
+  { id: 'q_course',   cat: 'PHYSIQUE',  name: '10 km de course',      detail: 'Ou 30 min marche rapide si pieds douloureux', xp: 40 },
+  { id: 'q_handstand',cat: 'PHYSIQUE',  name: 'Progression Handstand','detail': '10 min de travail équilibre/handstand',    xp: 20 },
+  // SCHOOL
+  { id: 'q_devoirs',  cat: 'ÉCOLE',     name: '1h30-2h de devoirs',   detail: 'Révisions + exercices. Physique ou maths en priorité', xp: 30 },
+  { id: 'q_lecture',  cat: 'ÉCOLE',     name: 'Lecture 15 min',       detail: 'Anything : manga, article, livre',           xp: 10 },
+  // MENTAL
+  { id: 'q_journal',  cat: 'MENTAL',    name: 'Journal du jour',      detail: 'Une entrée dans l\'onglet Mental',           xp: 15 },
+  { id: 'q_focus',    cat: 'MENTAL',    name: '10 min sans écran',    detail: 'Silence. Observer. Respirer.',               xp: 10 },
+  // PROJECTS
+  { id: 'q_projet',   cat: 'PROJET',    name: '30 min sur un projet', detail: 'Minecraft, Business, ou Instagram',          xp: 25 },
+  { id: 'q_business', cat: 'PROJET',    name: 'Action business',      detail: 'Une micro-étape concrète sur Beacons/digital', xp: 20 },
+];
+
+const MENTAL_OBJECTIVES = [
+  { id: 'mo1', label: 'Ne pas overthink ce soir', sub: 'Si ça tourne : coupe avec musique ou sport' },
+  { id: 'mo2', label: 'Porter le masque intentionnellement', sub: 'Tu choisis ce que tu montres, tu ne le subis pas' },
+  { id: 'mo3', label: 'Ne pas trahir une confiance aujourd\'hui', sub: 'Identifier l\'impulsion avant qu\'elle agisse' },
+  { id: 'mo4', label: 'Une vérité difficile acceptée', sub: 'Pas de fuite sur quelque chose qui te dérange' },
+];
+
+const DEFAULT_PROJECTS = [
+  { id: 'p1', name: 'Serveur Minecraft Civilisation', desc: 'Inspiré de Laylo/Minoc et La Cité des Glaces. Événements scénarisés, compétition empire.', status: 'idee', progress: 5 },
+  { id: 'p2', name: 'Business Beacons / Digital', desc: 'Produit digital simple, vente anonyme, objectif 200€/jour puis scale.', status: 'actif', progress: 10 },
+  { id: 'p3', name: 'Instagram — Human Are Stupid', desc: 'Critique de la nature humaine. Textes sombres, 3 min max par vidéo.', status: 'actif', progress: 20 },
+  { id: 'p4', name: 'Application ARISE', desc: 'L\'app que tu utilises là. Objectif : version avancée avec IA intégrée.', status: 'actif', progress: 15 },
+];
+
+const XP_CURVE = [0,100,220,380,600,900,1300,1800,2500,3400,4500];
+
+function getXpForLevel(lvl) { return XP_CURVE[Math.min(lvl, XP_CURVE.length-1)] || lvl * 500; }
+
+// ═══════════════════════════════════════════
+//  STORAGE
+// ═══════════════════════════════════════════
+
+function load() {
+  try { return JSON.parse(localStorage.getItem('arise_data')) || {}; } catch { return {}; }
+}
+function save(d) { localStorage.setItem('arise_data', JSON.stringify(d)); }
+
+function getData() {
+  const d = load();
+  const today = todayStr();
+  if (!d.level) d.level = 1;
+  if (!d.totalXp) d.totalXp = 0;
+  if (!d.streak) d.streak = 0;
+  if (!d.lastDate) d.lastDate = null;
+  if (!d.questsDone) d.questsDone = {};
+  if (!d.mentalDone) d.mentalDone = {};
+  if (!d.projects) d.projects = DEFAULT_PROJECTS;
+  if (!d.journal) d.journal = [];
+  if (!d.xpTodayStart) d.xpTodayStart = {};
+  // streak logic
+  if (d.lastDate && d.lastDate !== today) {
+    const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+    const yStr = yesterday.toISOString().split('T')[0];
+    if (d.lastDate !== yStr) d.streak = 0;
+  }
+  return d;
+}
+
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+function todayXp(d) { return (d.xpTodayStart[todayStr()] || 0); }
+
+// ═══════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════
+
+function goTo(screen, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-'+screen).classList.add('active');
+  btn.classList.add('active');
+  if (screen === 'quests') renderQuests();
+  if (screen === 'projects') renderProjects();
+  if (screen === 'mental') renderMental();
+  if (screen === 'home') renderHome();
+}
+
+// ═══════════════════════════════════════════
+//  RENDER HOME
+// ═══════════════════════════════════════════
+
+function renderHome() {
+  const d = getData();
+  const lvl = d.level;
+  const totalXp = d.totalXp;
+  const xpNeeded = getXpForLevel(lvl);
+  const xpPrev = getXpForLevel(lvl-1) || 0;
+  const xpInLevel = totalXp - xpPrev;
+  const xpToNext = xpNeeded - xpPrev;
+  const pct = Math.min(100, Math.round((xpInLevel / xpToNext) * 100));
+
+  document.getElementById('level-display').textContent = lvl;
+  document.getElementById('hdr-level').textContent = lvl;
+  document.getElementById('hdr-streak').textContent = d.streak;
+  document.getElementById('xp-display').textContent = xpInLevel;
+  document.getElementById('xp-next-display').textContent = xpToNext;
+  document.getElementById('xp-bar').style.width = pct + '%';
+  document.getElementById('stat-streak').textContent = d.streak;
+  document.getElementById('stat-total-xp').textContent = totalXp;
+
+  // quests done today
+  const today = todayStr();
+  const done = QUESTS_DEF.filter(q => d.questsDone[today] && d.questsDone[today][q.id]).length;
+  document.getElementById('stat-quests-today').textContent = done + '/' + QUESTS_DEF.length;
+
+  // quote (changes daily)
+  const qi = new Date().getDate() % QUOTES.length;
+  document.getElementById('quote-text').textContent = QUOTES[qi].text;
+  document.getElementById('quote-src').textContent = QUOTES[qi].src;
+
+  // reminder
+  document.getElementById('daily-reminder').textContent = REMINDER_DAYS[new Date().getDay()];
+
+  // today summary
+  const xpToday = d.xpTodayStart[today] || 0;
+  document.getElementById('today-summary').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div class="today-label">Quêtes complétées</div>
+        <div style="display:flex;align-items:baseline;gap:6px">
+          <span class="today-done">${done}</span>
+          <span class="today-total">/ ${QUESTS_DEF.length}</span>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="today-label">XP aujourd'hui</div>
+        <div style="font-size:28px;font-weight:900;color:var(--gold)">+${xpToday}</div>
+      </div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════
+//  RENDER QUESTS
+// ═══════════════════════════════════════════
+
+function renderQuests() {
+  const d = getData();
+  const today = todayStr();
+  if (!d.questsDone[today]) d.questsDone[today] = {};
+  const xpToday = d.xpTodayStart[today] || 0;
+  document.getElementById('xp-today-counter').textContent = '+' + xpToday + ' XP';
+
+  const cats = [...new Set(QUESTS_DEF.map(q => q.cat))];
+  let html = '';
+  cats.forEach(cat => {
+    html += `<div class="quest-section-title">${catIcon(cat)} ${cat}</div>`;
+    QUESTS_DEF.filter(q => q.cat === cat).forEach(q => {
+      const done = !!d.questsDone[today][q.id];
+      html += `
+        <div class="quest-item ${done?'done':''}" onclick="toggleQuest('${q.id}')">
+          <div class="quest-check">${done?'✓':''}</div>
+          <div class="quest-info">
+            <div class="quest-name">${q.name}</div>
+            <div class="quest-detail">${q.detail}</div>
+          </div>
+          <div class="quest-xp">+${q.xp} XP</div>
+        </div>`;
+    });
+  });
+  document.getElementById('quests-container').innerHTML = html;
+}
+
+function catIcon(cat) {
+  return { PHYSIQUE:'💪', ÉCOLE:'📚', MENTAL:'🧠', PROJET:'🚀' }[cat] || '▸';
+}
+
+function toggleQuest(qid) {
+  const d = getData();
+  const today = todayStr();
+  if (!d.questsDone[today]) d.questsDone[today] = {};
+  if (!d.xpTodayStart[today]) d.xpTodayStart[today] = 0;
+  const quest = QUESTS_DEF.find(q => q.id === qid);
+  if (!quest) return;
+  if (d.questsDone[today][qid]) {
+    // uncheck
+    d.questsDone[today][qid] = false;
+    d.totalXp = Math.max(0, d.totalXp - quest.xp);
+    d.xpTodayStart[today] = Math.max(0, d.xpTodayStart[today] - quest.xp);
+  } else {
+    // check
+    d.questsDone[today][qid] = true;
+    d.totalXp += quest.xp;
+    d.xpTodayStart[today] += quest.xp;
+    // streak
+    d.lastDate = today;
+    showToast('+' + quest.xp + ' XP — ' + quest.name);
+  }
+  // recalc level
+  const newLvl = calcLevel(d.totalXp);
+  if (newLvl > d.level) {
+    d.level = newLvl;
+    save(d);
+    showLevelUp(newLvl);
+  } else {
+    save(d);
+  }
+  renderQuests();
+  renderHome();
+}
+
+function calcLevel(xp) {
+  for (let i = XP_CURVE.length-1; i >= 1; i--) {
+    if (xp >= XP_CURVE[i]) return i+1;
+  }
+  return 1;
+}
+
+// ═══════════════════════════════════════════
+//  RENDER PROJECTS
+// ═══════════════════════════════════════════
+
+function renderProjects() {
+  const d = getData();
+  if (!d.projects || !d.projects.length) {
+    document.getElementById('projects-container').innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div>Aucun projet. Crée-en un !</div>`;
+    return;
+  }
+  let html = '';
+  d.projects.forEach((p, i) => {
+    const tagClass = { actif:'tag-actif', pause:'tag-pause', idee:'tag-idee' }[p.status] || 'tag-idee';
+    const tagLabel = { actif:'ACTIF', pause:'EN PAUSE', idee:'IDÉE' }[p.status] || 'IDÉE';
+    html += `
+      <div class="project-card">
+        <div class="project-header">
+          <div class="project-name">${p.name}</div>
+          <span class="project-tag ${tagClass}">${tagLabel}</span>
+        </div>
+        <div class="project-desc">${p.desc}</div>
+        <div class="project-prog-bg"><div class="project-prog-fill" style="width:${p.progress}%"></div></div>
+        <div class="project-prog-label"><span>Progression</span><span>${p.progress}%</span></div>
+        <div class="project-btn-row">
+          <button class="proj-btn primary" onclick="addProgress(${i})">+5% ce soir</button>
+          <button class="proj-btn" onclick="cycleStatus(${i})">Changer statut</button>
+          <button class="proj-btn" onclick="removeProject(${i})" style="border-color:var(--red);color:var(--red)">✕</button>
+        </div>
+      </div>`;
+  });
+  document.getElementById('projects-container').innerHTML = html;
+}
+
+function addProgress(i) {
+  const d = getData();
+  d.projects[i].progress = Math.min(100, d.projects[i].progress + 5);
+  save(d);
+  renderProjects();
+  showToast('+5% sur ' + d.projects[i].name);
+}
+
+function cycleStatus(i) {
+  const d = getData();
+  const cycle = ['actif', 'pause', 'idee'];
+  const cur = cycle.indexOf(d.projects[i].status);
+  d.projects[i].status = cycle[(cur+1) % cycle.length];
+  save(d);
+  renderProjects();
+}
+
+function removeProject(i) {
+  if (!confirm('Supprimer ce projet ?')) return;
+  const d = getData();
+  d.projects.splice(i, 1);
+  save(d);
+  renderProjects();
+}
+
+function toggleAddProject() {
+  const f = document.getElementById('add-project-form');
+  f.style.display = f.style.display === 'block' ? 'none' : 'block';
+}
+
+function addProject() {
+  const name = document.getElementById('new-proj-name').value.trim();
+  const desc = document.getElementById('new-proj-desc').value.trim();
+  const status = document.getElementById('new-proj-status').value;
+  if (!name) { showToast('Donne un nom au projet'); return; }
+  const d = getData();
+  d.projects.push({ id: 'p_'+Date.now(), name, desc: desc || 'Aucune description', status, progress: 0 });
+  save(d);
+  document.getElementById('new-proj-name').value = '';
+  document.getElementById('new-proj-desc').value = '';
+  toggleAddProject();
+  renderProjects();
+  showToast('Projet créé ✓');
+}
+
+// ═══════════════════════════════════════════
+//  RENDER MENTAL
+// ═══════════════════════════════════════════
+
+function renderMental() {
+  const d = getData();
+  const today = todayStr();
+  if (!d.mentalDone[today]) d.mentalDone[today] = {};
+
+  let html = '';
+  MENTAL_OBJECTIVES.forEach(m => {
+    const done = !!d.mentalDone[today][m.id];
+    html += `
+      <div class="mental-item">
+        <div>
+          <div class="mental-label" style="${done?'text-decoration:line-through;color:var(--text-dim)':''}">${m.label}</div>
+          <div class="mental-sub">${m.sub}</div>
+        </div>
+        <button class="check-btn ${done?'done':''}" onclick="toggleMental('${m.id}')">${done?'✓':''}</button>
+      </div>`;
+  });
+  document.getElementById('mental-objectives').innerHTML = html;
+
+  // journal history
+  let jhtml = '';
+  if (!d.journal || d.journal.length === 0) {
+    jhtml = `<div class="empty-state"><div class="empty-icon">📝</div>Aucune entrée. Commence aujourd'hui.</div>`;
+  } else {
+    [...d.journal].reverse().slice(0,5).forEach(e => {
+      jhtml += `<div class="journal-entry"><div class="journal-date">${e.date}</div><div class="journal-text">${e.text}</div></div>`;
+    });
+  }
+  document.getElementById('journal-history').innerHTML = jhtml;
+}
+
+function toggleMental(mid) {
+  const d = getData();
+  const today = todayStr();
+  if (!d.mentalDone[today]) d.mentalDone[today] = {};
+  d.mentalDone[today][mid] = !d.mentalDone[today][mid];
+  save(d);
+  renderMental();
+}
+
+function saveJournal() {
+  const text = document.getElementById('journal-input').value.trim();
+  if (!text) { showToast('Écris quelque chose d\'abord'); return; }
+  const d = getData();
+  const today = todayStr();
+  d.journal.push({ date: today, text });
+  save(d);
+  document.getElementById('journal-input').value = '';
+  showToast('Entrée enregistrée ✓');
+  renderMental();
+  // give XP for journaling
+  const qi = d.questsDone[today];
+  if (!qi || !qi['q_journal']) {
+    // auto-check journal quest
+  }
+}
+
+// ═══════════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════════
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function showLevelUp(lvl) {
+  const msgs = [
+    "Tu montes en puissance.", "Le système reconnaît ta progression.",
+    "Encore plus fort dans l'ombre.", "Sung Jin-Woo approuverait.",
+    "Shadow ne s'arrête pas. Toi non plus.", "La discipline paie toujours.",
+  ];
+  document.getElementById('lu-level').textContent = lvl;
+  document.getElementById('lu-msg').textContent = msgs[lvl % msgs.length];
+  document.getElementById('levelup-overlay').classList.add('show');
+}
+
+function closeLevelUp() {
+  document.getElementById('levelup-overlay').classList.remove('show');
+}
+
+function resetProgress() {
+  if (!confirm('Réinitialiser level, XP et quêtes ? Projets et journal conservés.')) return;
+  const d = getData();
+  d.level = 1; d.totalXp = 0; d.streak = 0;
+  d.questsDone = {}; d.mentalDone = {}; d.xpTodayStart = {}; d.lastDate = null;
+  save(d);
+  renderHome();
+  showToast('Réinitialisation effectuée');
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+renderHome();
+</script>
+</body>
+</html>
